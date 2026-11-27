@@ -358,6 +358,16 @@ class Dataset(QObject):
         return (f'Q-point {qIndex + 1} was not computed: there is no BSE database for it (ndb.BS_diago_Q{qIndex + 1}) '
                 f'in the BSE directory (computed: {qPointNames(self.qPoints) or "none"}).')
 
+    def missingWaveFunctions(self):
+        """None if the SAVE has its Kohn-Sham wave functions (ns.wf, ns.wf_fragments_*),
+        otherwise a message saying what the real-space views lack."""
+        if not self.saveDir or any(Path(self.saveDir).glob('ns.wf*')):
+            return None
+        return ('The SAVE directory has no wave functions (ns.wf and its fragments): the real-space views '
+                '(the exciton\'s wave function, a particle\'s density, the symmetry and spin) need the '
+                'Kohn-Sham wave functions, written by p2y into the SAVE next to ns.db1. Copy them there; the '
+                'spectra and the composition do without them.')
+
     def setQPDir(self, dir, qpFile=None):
         """The QP directory, and the QP database used there: `qpFile` if given and found, otherwise the default."""
         databases = qpDatabases(dir)

@@ -422,3 +422,29 @@ def test_new_dispersion_or_dataset_drops_curve_styles(calculations):
     calculations.computeQPointAbsorptionSpectrum([Point(4)], True)
     calculations.resetDataset()
     assert style.curveStyle.curvePens == [] and calculations.dispPoints == [] and len(calculations.k) == 0
+
+
+def test_real_space_views_need_the_wave_functions(tmp_path):
+    """A SAVE without ns.wf*: the wave function, a particle's density and the
+    symmetry are refused at once, saying what is missing, before loading anything."""
+    from visual_excitons.core.dataset import Dataset
+    from visual_excitons.core.calculations import Calculations
+    save = tmp_path / 'SAVE'
+    save.mkdir()
+    (save / 'ns.db1').touch()
+    dataset = Dataset()
+    dataset.saveDir, dataset.diagoDir, dataset.qPoints = str(save), str(tmp_path), [0]
+    assert 'no wave functions (ns.wf' in dataset.missingWaveFunctions()
+    calc = Calculations(dataset, synchronous=True)
+    errors = []
+    calc.errorOccurred.connect(lambda title, message: errors.append((title, message)))
+    calc.computeExcitonWaveFunction(0, 1)
+    calc.computeParticleDensity(0, 1, 'h', -1)
+    calc.selectedExciton = (0, 1, None)
+    calc.computeCharacter()
+    assert [title for title, _ in errors] == ['Computing the exciton wave function failed',
+                                              'Computing the hole density failed',
+                                              'Analysing the symmetry and spin failed']
+    assert all('Kohn-Sham wave functions' in message for _, message in errors)
+    (save / 'ns.wf').touch()
+    assert dataset.missingWaveFunctions() is None

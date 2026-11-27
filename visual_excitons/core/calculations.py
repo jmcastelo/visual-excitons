@@ -870,7 +870,7 @@ class Calculations(QObject):
         if self.selectedExciton is None or not self.dataset.saveDir or not self.dataset.diagoDir:
             return
         qIndex, excIndex, _ = self.selectedExciton
-        missing = self.dataset.missingQPoint(qIndex)
+        missing = self.dataset.missingQPoint(qIndex) or self.dataset.missingWaveFunctions()
         if missing:
             return self._reject('Analysing the symmetry and spin…', missing)
         o = self.dataset
@@ -901,7 +901,7 @@ class Calculations(QObject):
         message = f'Computing the {name} density…'
         if not self.dataset.saveDir or not self.dataset.diagoDir:
             return self._reject(message, 'Open a dataset with its BSE databases first.')
-        missing = self.dataset.missingQPoint(qIndex)
+        missing = self.dataset.missingQPoint(qIndex) or self.dataset.missingWaveFunctions()
         if missing:
             return self._reject(message, missing)
         o = self.dataset
@@ -1228,7 +1228,7 @@ class Calculations(QObject):
         `exc_index` (1-based) at Q-point `q_index` (0-based, the file
         ndb.BS_diago_Q<q_index + 1>); wfComputed is emitted when it is ready.
         """
-        missing = self.dataset.missingQPoint(q_index)
+        missing = self.dataset.missingQPoint(q_index) or self.dataset.missingWaveFunctions()
         if missing:
             return self._reject('Computing the exciton wave function…', missing)
         arguments = dict(lattice=self.lattice, saveDir=self.dataset.saveDir, diagoDir=self.dataset.diagoDir,
