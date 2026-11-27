@@ -37,6 +37,8 @@ visual-excitons WSe2 --bse WSe2/06-bse-dispersion/outputs/diago
 visual-excitons --save run/SAVE --bse run/bse/diago --qp run/gw/ndb.QP_59_66
 ```
 
+`--compute` also computes, once the dataset is open, its dispersion (on the Q-path saved for it, or the lattice's default one) and its absorption spectrum at Q = 0, what one would do first by hand; nothing when results kept from the last time were restored. Visual Workflows opens its BSE steps so. It cannot be used with a session.
+
 A path that does not hold what it should stops the command with a message, before any window opens; `visual-excitons --help` lists the options. In a project with several BSE steps, `visual-excitons WSe2` asks which to open, as `Open dataset` does; `--bse` gives it without asking.
 
 The start page lists the recent datasets too, and opening one again restores its Q-path. The Q-path of the `BiI3` test dataset (`data/BiI3_Bulk_8x8x8`, not included in the repository) must be set to `LGZF` instead of the default one, once: it is remembered from then on.

@@ -58,3 +58,15 @@ def test_help_and_version_need_no_window(capsys):
     with pytest.raises(SystemExit):
         main(['visual-excitons', '--version'])
     assert __version__ in capsys.readouterr().out
+
+
+def test_compute(tmp_path):
+    """--compute (Visual Workflows' steps): a dataset's dispersion at once; not for a session."""
+    project = makeWorkflowsProject(tmp_path)
+    assert commandLineParser().parse_args([str(project), '--compute']).compute
+    kind, dataset, where, fixed = request(project, '--compute')
+    assert kind == 'dataset'
+    session = tmp_path / 'a.vxsession'
+    session.touch()
+    with pytest.raises(SystemExit):
+        request(session, '--compute')

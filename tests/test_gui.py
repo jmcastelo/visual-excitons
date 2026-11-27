@@ -50,6 +50,40 @@ def test_command_line_requests(window, monkeypatch, tmp_path):
     assert opened[-1] == 'a.vxsession'
 
 
+def test_computed_on_opening(window, monkeypatch, tmp_path):
+    """--compute: opened from Visual Workflows, the dispersion on the default
+    Q-path, then the absorption at Q = 0; nothing when results were restored
+    or the dataset was not opened."""
+    asked = []
+    calc = window.calculations
+    monkeypatch.setattr(calc, 'getExcitonDispersion', lambda: asked.append('dispersion'))
+    monkeypatch.setattr(calc, 'showQPointAbsorption', lambda q: asked.append(f'absorption Q{q + 1}'))
+    monkeypatch.setattr(window.system, 'setBrillouinZone', lambda quiet=False: asked.append('Q-path') or True)
+    opened = {'value': False}
+    monkeypatch.setattr(window, 'openFoundDataset', lambda *args: opened['value'])
+    window.openRequested(('dataset', {}, str(tmp_path)), compute=True)
+    assert asked == []                                       # not opened: nothing
+    opened['value'] = True
+    window.dataset.diagoDir, window.dataset.qBZ, window.dataset.qPoints = str(tmp_path), None, [0, 1]
+    window.openRequested(('dataset', {}, str(tmp_path)))
+    assert asked == []                                       # without --compute: as before
+    window.openRequested(('dataset', {}, str(tmp_path)), compute=True)
+    assert asked == ['Q-path', 'dispersion', 'absorption Q1']
+    asked.clear()
+    window.dataset.qBZ = object()                            # the Q-path saved for it: kept
+    window.dataset.qPoints = [3]                             # Q = 0 not computed: no absorption
+    window.computeOnOpening()
+    assert asked == ['dispersion']
+    asked.clear()
+    calc.dispPoints = [[0.0, 2.9]]                           # results restored: nothing
+    window.computeOnOpening()
+    assert asked == []
+    calc.dispPoints = []
+    window.dataset.diagoDir = None                           # no BSE directory: nothing
+    window.computeOnOpening()
+    assert asked == []
+
+
 def test_choosing_among_project_steps(window, monkeypatch, tmp_path):
     """A project with two BSE steps: the user picks one, unless the command line gave it."""
     from test_core import makeWorkflowsProject

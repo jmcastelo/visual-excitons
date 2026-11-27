@@ -724,12 +724,36 @@ class MainWindow(QMainWindow):
                 dataset['qpFile'] = qpDatabases(dataset['qp'])[0]['name']
         return dataset
 
-    def openRequested(self, request):
-        """Open what the command line asked for (see main.startupRequest)."""
+    def openRequested(self, request, compute=False):
+        """Open what the command line asked for (see main.startupRequest); with
+        `compute` (--compute), a dataset's dispersion and absorption at Q = 0 too."""
         if request[0] == 'session':
             self.openSession(request[1])
-        else:
-            self.openFoundDataset(request[1], request[2], request[3] if len(request) > 3 else ())
+        elif self.openFoundDataset(request[1], request[2], request[3] if len(request) > 3 else ()) and compute:
+            self.computeOnOpening()
+
+    def computeOnOpening(self):
+        """
+        The dispersion of the dataset just opened, on the Q-path saved for it or
+        the lattice's default one, then the absorption at Q = 0: what one would
+        do first by hand (Visual Workflows opens its BSE steps so). Nothing when
+        results kept from the last time were restored; a message when no Q-path
+        can be set or there is no BSE directory.
+        """
+        calc = self.calculations
+        # a dispersion already there (restored with the results kept): its points,
+        # since excitonDispersion stays None without every Q-point or from the cache
+        if len(calc.dispPoints):
+            return
+        if not self.dataset.diagoDir:
+            return
+        if self.dataset.qBZ is None and not self.system.setBrillouinZone(quiet=True):
+            self.statusBar().showMessage('No Q-path could be set from the lattice: set one on the System page, '
+                                         'then Compute dispersion', 10000)
+            return
+        calc.getExcitonDispersion()
+        if 0 in self.dataset.qPoints:
+            calc.showQPointAbsorption(0)
 
     def openDataset(self, dataset, restoreCached=True):
         """

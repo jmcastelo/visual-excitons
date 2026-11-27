@@ -31,6 +31,10 @@ def commandLineParser():
     parser.add_argument('--save', metavar='DIR', help='the SAVE directory (with ns.db1)')
     parser.add_argument('--bse', metavar='DIR', help='the BSE directory (with ndb.BS_diago_Q* files)')
     parser.add_argument('--qp', metavar='PATH', help='the QP database, or the directory with it (GW)')
+    parser.add_argument('--compute', action='store_true',
+                        help='once the dataset is open, compute its dispersion (on the Q-path saved for it, '
+                             'or the lattice\'s default one) and the absorption at Q = 0, unless results kept '
+                             'from the last time were restored')
     parser.add_argument('--version', action='version', version=f'%(prog)s {__version__}')
     return parser
 
@@ -45,8 +49,8 @@ def startupRequest(parser, arguments):
     args = parser.parse_args(arguments)
     explicit = (args.save, args.bse, args.qp)
     if args.path and args.path.endswith(SESSION_SUFFIX):
-        if any(explicit):
-            parser.error('--save, --bse and --qp cannot be used with a session')
+        if any(explicit) or args.compute:
+            parser.error('--save, --bse, --qp and --compute cannot be used with a session')
         if not Path(args.path).expanduser().is_file():
             parser.error(f'No such session: {args.path}')
         return ('session', str(Path(args.path).expanduser().resolve()))
@@ -82,7 +86,8 @@ def main(argv=None):
     mainWindow = MainWindow()
     mainWindow.show()
     if request is not None:
-        QTimer.singleShot(0, lambda: mainWindow.openRequested(request))
+        compute = parser.parse_args(app.arguments()[1:]).compute
+        QTimer.singleShot(0, lambda: mainWindow.openRequested(request, compute=compute))
 
     sys.exit(app.exec())
 
