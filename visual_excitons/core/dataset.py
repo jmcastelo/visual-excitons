@@ -28,7 +28,8 @@ from yambopy import get_lattice_data, lattice_data_for_cell, YamboLatticeDB, Bri
 
 from .tasks import databaseAccess
 from .databases import hasDatabase, qpDatabases, bseFiles, qPointNames, identify, LATTICE, QP, BSE
-from .cellshift import kGrid
+from .cellshift import detectLayer, kGrid
+from .kspace import layerPath
 from .lattice_info import (latticeSummary, cellParameters, ibravCandidates, SYMMETRY_TOLERANCES,
                            LATTICE_SYMMETRY)
 
@@ -275,6 +276,7 @@ class Dataset(QObject):
         self.extraHighSymmetryPoints = {}
         self.availableHighSymmetryPoints = []
         self.defaultPath = ''
+        self.bulkDefaultPath = ''   # the lattice's own, when a layer's (defaultPath) differs
 
         # Q-Path (yet undefined)
         self.qBZ = None
@@ -458,6 +460,11 @@ class Dataset(QObject):
                 ibrav = candidate
                 break
         self.detectedIbrav = ibrav
+        # A layer (vacuum along one axis): the default path in its plane (GMKG, not GMKGALHA,LM,KH)
+        self.bulkDefaultPath = defaultPath
+        layer = detectLayer(self.cell, self.atomicPositions, self.kGrid) if len(self.atomicNumbers) else None
+        if layer is not None:
+            defaultPath = layerPath(defaultPath, points, layer[0])
         self.cellLatticeData = (variant, points, defaultPath)
         return ibrav
 

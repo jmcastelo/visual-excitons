@@ -592,6 +592,18 @@ def test_invalid_saved_q_path_is_dropped(window):
     assert 'could not be restored' in window.statusBar().currentMessage()
 
 
+@pytest.mark.data
+def test_a_layers_old_3d_path_is_replaced(window):
+    """Saved before layers had their own default path: the lattice's 3D one, never chosen, gives way."""
+    dataset = main_window.findDataset(datasetPath('WSe2'))
+    window.openDataset(dict(dataset))
+    assert window.dataset.defaultPath == 'GMKG' and window.system.qPathLineEdit.text() == 'GMKG'
+    state = {'ibrav': window.dataset.ibrav, 'path': window.dataset.bulkDefaultPath, 'sampling': 'points',
+             'points': 100, 'density': 10.0, 'extraPoints': {}}
+    window.openDataset(dict(dataset, qPath=state))
+    assert window.dataset.pathString() == 'GMKG'
+
+
 def test_image_export_dialog(window):
     from visual_excitons.gui.image_export import ImageExportDialog
     view = window.wavefunction.view

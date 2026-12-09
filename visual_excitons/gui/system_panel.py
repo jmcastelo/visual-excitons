@@ -516,7 +516,11 @@ class SystemPanel(QWidget):
             self.densitySpin.setValue(float(state.get('density', self.densitySpin.value())))
             self.interpolationComboBox.setCurrentIndex(1 if state.get('sampling') == 'density' else 0)
             defaultPath = self.qPathLineEdit.text()
-            self.qPathLineEdit.setText(state['path'])
+            path = state['path']
+            # A layer's path saved before layers had their own default: the lattice's 3D one, not chosen
+            if path == self.dataset.bulkDefaultPath != self.dataset.defaultPath:
+                path = self.dataset.defaultPath
+            self.qPathLineEdit.setText(path)
         except (KeyError, TypeError, ValueError):
             return False
 

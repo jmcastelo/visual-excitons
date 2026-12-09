@@ -164,6 +164,27 @@ def zonePoints(red_kpoints, values, rlat):
     return kpoints * TO_INVERSE_ANGSTROM, np.asarray(values, dtype=float)[indices], zone
 
 
+def layerPath(path, points, axis):
+    """
+    A layer's default path, from its lattice's (`path`, segments apart with
+    commas: 'GMKGALHA,LM,KH'): the runs of `points` (reduced coordinates)
+    lying in the layer's plane, whose coordinate along the vacuum's `axis`
+    is 0 ('GMKG'); `path` itself when none has two points.
+    """
+    from ase.dft.kpoints import parse_path_string
+    runs, inPlane = [], lambda label: abs(float(np.asarray(points[label], dtype=float)[axis])) < 1e-6
+    for segment in parse_path_string(path):
+        run = []
+        for label in segment + [None]:
+            if label is not None and label in points and inPlane(label):
+                run.append(label)
+                continue
+            if len(run) > 1:
+                runs.append(''.join(run))
+            run = []
+    return ','.join(runs) or path
+
+
 def nearestSpecialPoint(red_kpoint, special_points, rlat, tolerance=0.08):
     """
     The label of the special point equivalent to, or near, `red_kpoint`

@@ -448,3 +448,32 @@ def test_real_space_views_need_the_wave_functions(tmp_path):
     assert all('Kohn-Sham wave functions' in message for _, message in errors)
     (save / 'ns.wf').touch()
     assert dataset.missingWaveFunctions() is None
+
+
+def test_layer_path_keeps_the_plane():
+    from visual_excitons.core.kspace import layerPath
+    hexagonal = {'G': [0, 0, 0], 'A': [0, 0, .5], 'H': [2 / 3, -1 / 3, .5], 'K': [2 / 3, -1 / 3, 0],
+                 'L': [.5, 0, .5], 'M': [.5, 0, 0]}
+    assert layerPath('GMKGALHA,LM,KH', hexagonal, 2) == 'GMKG'
+    tetragonal = {'G': [0, 0, 0], 'A': [.5, .5, .5], 'M': [.5, .5, 0], 'R': [0, .5, .5], 'X': [0, .5, 0],
+                  'Z': [0, 0, .5]}
+    assert layerPath('GXMGZRAZ,XR,MA', tetragonal, 2) == 'GXMG'
+    assert layerPath('GXMGZRAZ,XR,MA', tetragonal, 0) == 'GX,GZR,XR'   # vacuum along a: the b-c plane
+    assert layerPath('GA', hexagonal, 2) == 'GA'                      # nothing in the plane: left as it is
+
+
+def test_a_layers_default_path_is_in_its_plane():
+    """An hBN-like monolayer: Γ M K Γ, not the hexagonal crystal's Γ M K Γ A L H A | L M | K H."""
+    a, c = 4.742, 37.79
+    cell = np.array([[a, 0, 0], [-a / 2, a * np.sqrt(3) / 2, 0], [0, 0, c]])
+    layer = datasetWithCell(cell)
+    layer.atomicNumbers = [5, 7]
+    layer.atomicPositions = np.array([[0, 0, 0], [1 / 3, 2 / 3, 0]]) @ cell
+    layer.kGrid = [15, 15, 1]
+    assert layer.identifyLattice() == 4
+    assert layer.defaultPath == 'GMKG' and layer.bulkDefaultPath == 'GMKGALHA,LM,KH'
+    bulk = datasetWithCell(np.array([[a, 0, 0], [-a / 2, a * np.sqrt(3) / 2, 0], [0, 0, 12.6]]))
+    bulk.atomicNumbers = [5, 7, 5, 7]
+    bulk.atomicPositions = np.array([[0, 0, 0], [1 / 3, 2 / 3, 0], [1 / 3, 2 / 3, .5], [0, 0, .5]]) @ bulk.cell
+    bulk.identifyLattice()
+    assert bulk.defaultPath == 'GMKGALHA,LM,KH'
